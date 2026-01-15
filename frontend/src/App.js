@@ -496,7 +496,7 @@ function App() {
         if (!target) return;
 
         sendCommand('rescue', { lat: target.lat, lon: target.lon });
-        setActiveDrone('delivery'); // Switch view to delivery drone
+        setActiveDrone('scout'); // Switch view to Unified Drone
     };
 
     // Get latest survivor for modal display

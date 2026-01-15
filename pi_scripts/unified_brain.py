@@ -1374,6 +1374,77 @@ def get_delivery_mission():
     
     return jsonify({"count": len(DETECTIONS), "waypoints": mission_items})
 
+@app.route('/arm', methods=['POST'])
+def http_arm():
+    data = request.json or {}
+    threading.Thread(target=send_arm, daemon=True).start()
+    return jsonify({'status': 'ARMing initiated'})
+
+@app.route('/disarm', methods=['POST'])
+def http_disarm():
+    threading.Thread(target=send_disarm, daemon=True).start()
+    return jsonify({'status': 'DISARM initiated'})
+
+@app.route('/takeoff', methods=['POST'])
+def http_takeoff():
+    data = request.json or {}
+    alt = float(data.get('alt', 10))
+    threading.Thread(target=handle_takeoff_command, args=(alt,), daemon=True).start()
+    return jsonify({'status': 'Takeoff initiated'})
+
+@app.route('/land', methods=['POST'])
+def http_land():
+    set_flight_mode('LAND')
+    return jsonify({'status': 'LAND initiated'})
+
+@app.route('/rtl', methods=['POST'])
+def http_rtl():
+    set_flight_mode('RTL')
+    return jsonify({'status': 'RTL initiated'})
+
+@app.route('/set_mode', methods=['POST'])
+def http_set_mode():
+    data = request.json or {}
+    mode = data.get('mode', 'STABILIZE')
+    set_flight_mode(mode)
+    return jsonify({'status': f'Mode {mode} initiated'})
+
+@app.route('/resume_mission', methods=['POST'])
+def http_resume_mission():
+    # Trigger resume logic via MQTT handler pattern or direct call
+    # We'll simulate receiving an MQTT message to reuse logic
+    msg_payload = json.dumps({"type": "COMMAND", "act": "RESUME_MISSION"})
+    class MockMsg:
+        payload = msg_payload.encode()
+    on_message(None, None, MockMsg)
+    return jsonify({'status': 'Resume Mission initiated'})
+
+@app.route('/rescue', methods=['POST'])
+def http_rescue():
+    data = request.json or {}
+    lat = data.get('lat')
+    lon = data.get('lon')
+    if lat and lon:
+        print(f"🚑 HTTP RESCUE REQUEST for {lat}, {lon}")
+        threading.Thread(target=execute_rescue_mission, args=(lat, lon), daemon=True).start()
+        return jsonify({'status': 'Rescue initiated'})
+    return jsonify({'status': 'Invalid Coords'}), 400
+
+@app.route('/indoor_mode', methods=['POST'])
+def http_indoor_mode():
+    set_indoor_mode()
+    return jsonify({'status': 'Indoor Mode Activated'})
+
+@app.route('/start_rc_override', methods=['POST'])
+def http_start_rc():
+    start_rc_override()
+    return jsonify({'status': 'RC Override Started'})
+
+@app.route('/stop_rc_override', methods=['POST'])
+def http_stop_rc():
+    stop_rc_override()
+    return jsonify({'status': 'RC Override Stopped'})
+
 def run_flask():
     print(f"🎥 Starting Video Server on port {FLASK_PORT}...")
     # Enable threaded mode to handle multiple stream requests (dashboard + vision page)
